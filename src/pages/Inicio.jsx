@@ -1,9 +1,10 @@
 import { Row, Col } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import TarjetaProducto from '../components/TarjetaProducto';
-import { productos } from '../data/productos';
+import useConsulta from '../hooks/useConsulta';
 
 function Inicio() {
+  const { datos: productos = [], error: errorCatalogo } = useConsulta('/productos');
   const consultaInicial = productos.find((producto) => producto.codigo === 'CN001');
   const planPeso = productos.find((producto) => producto.codigo === 'PL001');
 
@@ -28,7 +29,7 @@ function Inicio() {
         <Row>
           <Col xs={12} md={4}><p><strong>Desde 2016</strong><br />en Temuco</p></Col>
           <Col xs={12} md={4}><p><strong>4 nutricionistas</strong><br />distintas áreas de atención</p></Col>
-          <Col xs={12} md={4}><p><strong>18 opciones</strong><br />en nuestro catálogo</p></Col>
+          <Col xs={12} md={4}><p><strong>{productos.length} opciones</strong><br />en nuestro catálogo</p></Col>
         </Row>
       </section>
 
@@ -37,11 +38,12 @@ function Inicio() {
         <h2>Un plan para cada etapa.</h2>
         <p>Conoce dos opciones y revisa sus detalles antes de solicitar orientación.</p>
         {/* La misma tarjeta recibe los datos de cada opción mediante propiedades. */}
+        {errorCatalogo && <p role="alert">{errorCatalogo}</p>}
         <Row className="tarjetas g-4">
-          <Col xs={12} md={6}><TarjetaProducto producto={consultaInicial} mostrarDetalle /></Col>
-          <Col xs={12} md={6}><TarjetaProducto producto={planPeso} mostrarDetalle /></Col>
+          {consultaInicial && <Col xs={12} md={6}><TarjetaProducto producto={consultaInicial} mostrarDetalle /></Col>}
+          {planPeso && <Col xs={12} md={6}><TarjetaProducto producto={planPeso} mostrarDetalle /></Col>}
         </Row>
-        <p className="nota">Valores referenciales del catálogo de demostración.</p>
+        <p className="nota">Valores referenciales del catálogo.</p>
         <p><Link to="/productos">Ver todos los productos y planes</Link></p>
       </section>
 
@@ -66,7 +68,7 @@ function Inicio() {
           <li>Revisa tus datos y los mensajes del formulario.</li>
         </ol>
         <p className="accion"><Link className="boton boton-claro" to="/solicitar-hora">Solicitar hora</Link></p>
-        <p className="nota">El formulario es una demostración: no registra una cita real.</p>
+        <p className="nota">La clínica revisará la solicitud antes de confirmar una hora.</p>
       </section>
     </main>
   );
