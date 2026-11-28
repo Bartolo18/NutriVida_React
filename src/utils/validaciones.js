@@ -126,14 +126,30 @@ export function telefonoValido(telefono) {
     return true;
 }
 
+export function validarPrecio(precio) {
+    const numero = Number(precio);
 
-// Estas mismas reglas se utilizaban en los editores originales.
-export function precioValido(precio) {
-    return tieneTexto(String(precio)) && isFinite(precio) && Number(precio) >= 0;
+    if (String(precio).trim() === '' || !Number.isFinite(numero) || numero < 0) {
+        return 'Escribe un precio igual o mayor que 0.';
+    }
+
+    if (numero >= 10000000000) {
+        return 'Usa como máximo 10 cifras antes de la coma.';
+    }
+
+    if (!/^\d+(?:\.\d{1,2})?$/.test(String(numero))) {
+        return 'Usa como máximo dos decimales en el precio.';
+    }
+
+    return true;
 }
 
 export function stockValido(stock) {
-    return precioValido(stock) && Number(stock) % 1 === 0;
+    const numero = Number(stock);
+    return String(stock).trim() !== '' &&
+        Number.isInteger(numero) &&
+        numero >= 0 &&
+        numero <= 2147483647;
 }
 
 export function claveValida(clave) {
