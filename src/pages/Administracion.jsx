@@ -6,7 +6,7 @@ import FormularioAcceso from '../components/FormularioAcceso';
 import FormularioProducto from '../components/FormularioProducto';
 import FormularioUsuario from '../components/FormularioUsuario';
 import PanelSolicitudes from '../components/PanelSolicitudes';
-import { acceso } from '../services/api';
+import api, { acceso, mensajeError } from '../services/api';
 import { leerSesion, borrarSesion } from '../services/sesionStorage';
 import useConsulta from '../hooks/useConsulta';
 import { usuariosEjemplo } from '../data/ejemplosAdministracion';
@@ -14,6 +14,7 @@ import { formatearPrecio } from '../utils/formatearPrecio';
 
 function Administracion() {
   const [usuario, setUsuario] = useState(leerSesion);
+  const [revision, setRevision] = useState(0);
   const [aviso, setAviso] = useState('');
   const [panel, setPanel] = useState('productos');
   const [productoEditar, setProductoEditar] = useState(null);
@@ -21,7 +22,7 @@ function Administracion() {
 
   const esAdministrador = usuario?.rol === 'Administrador';
   const esPersonal = esAdministrador || usuario?.rol === 'Vendedor';
-  const catalogo = useConsulta(esPersonal && panel === 'productos' ? '/productos' : null);
+  const catalogo = useConsulta(esPersonal && panel === 'productos' ? '/productos' : null, revision);
 
   useEffect(() => {
     const actualizar = () => setUsuario(leerSesion());
@@ -33,6 +34,18 @@ function Administracion() {
       window.removeEventListener('storage', actualizar);
     };
   }, []);
+
+    async function eliminarProducto(producto) {
+    if (!window.confirm('¿Eliminar ' + producto.nombre + '?')) return;
+
+    try {
+      await api.delete('/productos/' + producto.codigo);
+      setRevision((actual) => actual + 1);
+      setAviso('Producto eliminado.');
+    } catch (error) {
+      setAviso(mensajeError(error));
+    }
+  }
 
   function ingresar(cuenta) {
     setUsuario(cuenta);
@@ -126,7 +139,12 @@ function Administracion() {
               <Table bordered responsive>
                 <caption>Consultas y planes de NutriVida</caption>
                 <thead>
-                  <tr><th>Código</th><th>Nombre y detalle</th><th>Precio</th></tr>
+                  <tr>
+                    <th>Código</th>
+                    <th>Nombre y detalle</th>
+                    <th>Precio</th>
+                    {esAdministrador && <th>Acciones</th>}
+                  </tr>
                 </thead>
                 <tbody>
                   {(catalogo.datos || []).map((producto) => (
@@ -138,6 +156,24 @@ function Administracion() {
                         </a>
                       </td>
                       <td>{formatearPrecio(producto.precio)}</td>
+                      {esAdministrador && (
+                        <td>
+                          <button
+                            className="boton boton-secundario"
+                            type="button"
+                            onClick={() => editarProducto(producto)}
+                          >
+                            Editar {producto.codigo}
+                          </button>{' '}
+                          <button
+                            className="boton boton-secundario"
+                            type="button"
+                            onClick={() => eliminarProducto(producto)}
+                          >
+                            Eliminar {producto.codigo}
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

@@ -15,7 +15,12 @@ function FormularioProducto({ producto, onVolver }) {
   async function guardar(datos) {
     try {
       const cuerpo = { ...datos, precio: Number(datos.precio), stock: Number(datos.stock) };
-      await api.post('/productos', cuerpo);
+      
+      if (producto) {
+        await api.put('/productos/' + producto.codigo, cuerpo);
+      } else {
+        await api.post('/productos', cuerpo);
+      }
       setResultado('Cambios guardados.');
     } catch (error) {
       setResultado(mensajeError(error));
