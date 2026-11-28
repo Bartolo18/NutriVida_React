@@ -137,5 +137,5 @@ export function stockValido(stock) {
 }
 
 export function claveValida(clave) {
-    return tieneTexto(clave) && clave.length >= 4 && clave.length <= 10;
+    return tieneTexto(clave) && clave.length >= 4 && clave.length <= 64;
 }

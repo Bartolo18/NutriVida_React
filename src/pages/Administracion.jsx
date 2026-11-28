@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Table } from 'react-bootstrap';
 import EncabezadoPagina from '../components/EncabezadoPagina';
@@ -6,27 +6,53 @@ import FormularioAcceso from '../components/FormularioAcceso';
 import FormularioProducto from '../components/FormularioProducto';
 import FormularioUsuario from '../components/FormularioUsuario';
 import PanelSolicitudes from '../components/PanelSolicitudes';
+import { acceso } from '../services/api';
+import { leerSesion, borrarSesion } from '../services/sesionStorage';
 import { productosEjemplo, usuariosEjemplo } from '../data/ejemplosAdministracion';
 import { formatearPrecio } from '../utils/formatearPrecio';
 
 function Administracion() {
-  const [usuario, setUsuario] = useState(null);
+  const [usuario, setUsuario] = useState(leerSesion);
+  const [aviso, setAviso] = useState('');
   const [panel, setPanel] = useState('productos');
   const [productoEditar, setProductoEditar] = useState(null);
   const [usuarioEditar, setUsuarioEditar] = useState(null);
-  const esAdministrador = usuario?.perfil === 'Administrador';
-  const esPersonal = esAdministrador || usuario?.perfil === 'Vendedor';
+  const esAdministrador = usuario?.rol === 'Administrador';
+  const esPersonal = esAdministrador || usuario?.rol === 'Vendedor';
+
+  useEffect(() => {
+    const actualizar = () => setUsuario(leerSesion());
+    window.addEventListener('sesion-nutrivida', actualizar);
+    window.addEventListener('storage', actualizar);
+    return () => {
+      window.removeEventListener('sesion-nutrivida', actualizar);
+      window.removeEventListener('storage', actualizar);
+    };
+  }, []);
 
   function ingresar(cuenta) {
     setUsuario(cuenta);
-    setPanel(cuenta.perfil === 'Cliente' ? 'cliente' : 'productos');
+    setAviso('');
+    setPanel(cuenta.rol === 'Cliente' ? 'cliente' : 'productos');
   }
 
-  function salir() {
+  async function salir() {
+    const actual = leerSesion();
+    borrarSesion();
+    setAviso('');
     setUsuario(null);
     setPanel('productos');
     setProductoEditar(null);
     setUsuarioEditar(null);
+    if (actual) {
+      try {
+        await acceso.post('/logout', { refreshToken: actual.refreshToken });
+      } catch {
+        if (!leerSesion()) {
+          setAviso('Cerraste sesión en este equipo. El servidor no pudo confirmar el cierre.');
+        }
+      }
+    }
   }
 
   function editarProducto(producto) {
@@ -44,21 +70,24 @@ function Administracion() {
   return (
     <main className="contenedor">
       <EncabezadoPagina etiqueta="NUTRIVIDA" titulo="Acceso por perfil">
-        <p>Usa una cuenta de prueba para ver sus opciones. Esta demostración no guarda datos ni protege información real.</p>
+        <p>Ingresa con tu cuenta para ver las opciones de tu perfil.</p>
       </EncabezadoPagina>
+      {(aviso) && <p role="status">{aviso}</p>}
       {!usuario ? (
         <section className="panel-formulario">
           <h2>Ingresar</h2>
           <FormularioAcceso onIngresar={ingresar} />
           <h3>Cuentas de prueba</h3>
           <ul className="cuentas-prueba">
-            {usuariosEjemplo.map((cuenta) => <li key={cuenta.correo}><strong>{cuenta.perfil}:</strong> {cuenta.correo}</li>)}
+            <li><strong>Administrador:</strong> admin@duoc.cl</li>
+            <li><strong>Vendedor:</strong> vendedor@duoc.cl</li>
+            <li><strong>Cliente:</strong> cliente@gmail.com</li>
           </ul>
           <p className="nota">Contraseña para las tres: <strong>nutrivida</strong>. No uses datos personales.</p>
         </section>
       ) : (
         <>
-          <p className="resultado">Perfil: {usuario.perfil} · Acceso de demostración.</p>
+          <p className="resultado">Perfil: {usuario.rol} · {usuario.username}</p>
           <div className="menu-gestion">
             {esPersonal && <button className="boton" type="button" onClick={() => setPanel('productos')}>Productos</button>}
             {esAdministrador && <button className="boton" type="button" onClick={() => setPanel('usuarios')}>Usuarios</button>}
@@ -108,15 +137,14 @@ function Administracion() {
           {esAdministrador && panel === 'editarUsuario' && <FormularioUsuario key={usuarioEditar?.correo || 'nuevo'} usuario={usuarioEditar} onVolver={() => setPanel('usuarios')} />}
           {esPersonal && panel === 'solicitudes' && <PanelSolicitudes />}
 
-          {usuario.perfil === 'Cliente' && (
+          {usuario.rol === 'Cliente' && (
             <section className="destacado">
               <h2>Bienvenido a NutriVida</h2>
-              <p>Puedes revisar nuestras consultas y planes o completar los formularios de demostración.</p>
+              <p>Puedes revisar nuestras consultas y planes o enviar una solicitud de hora.</p>
               <p><Link to="/">Ir al inicio</Link> · <Link to="/productos">Ver catálogo</Link> · <Link to="/blog">Leer el blog</Link></p>
               <p><Link to="/contacto">Contacto</Link> · <Link to="/solicitar-hora">Solicitar hora</Link></p>
             </section>
           )}
-          <p className="nota">Al recargar esta página, deberás ingresar nuevamente para probar un perfil.</p>
         </>
       )}
     </main>
