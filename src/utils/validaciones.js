@@ -1,5 +1,5 @@
 /* Validaciones de Contacto, Solicitar hora y los formularios de Acceso. Los formularios llaman a estas funciones
-   mientras se completan y al revisarlos; los avisos aparecen en la página, sin enviar ni guardar datos. */
+   mientras se completan y antes del envío. */
 
 /* Revisa que nombres y mensajes contengan texto útil.
    Si solo hay espacios o saltos de línea, el formulario los considera vacíos. */
@@ -11,31 +11,9 @@ export function tieneTexto(texto) {
     }
     return false;
 }
-/* Comprueba que el nombre tenga solamente letras, espacios o guiones.
-   También acepta tildes y la letra ñ. */
+/* Acepta letras de distintos idiomas, marcas de acento, espacios y guiones. */
 export function nombreValido(nombre) {
-    var letras = "abcdefghijklmnñopqrstuvwxyzáéíóúü -";
-
-    if (!tieneTexto(nombre)) {
-        return false;
-    }
-
-    for (var i = 0; i < nombre.length; i++) {
-        var caracter = nombre[i].toLowerCase();
-        var permitido = false;
-
-        for (var j = 0; j < letras.length; j++) {
-            if (caracter == letras[j]) {
-                permitido = true;
-            }
-        }
-
-        if (!permitido) {
-            return false;
-        }
-    }
-
-    return true;
+    return typeof nombre === 'string' && /\p{L}/u.test(nombre) && /^[\p{L}\p{M} -]+$/u.test(nombre);
 }
 
 /* Comprueba que la fecha seleccionada sea posterior al día actual. */
@@ -126,30 +104,24 @@ export function telefonoValido(telefono) {
     return true;
 }
 
-export function validarPrecio(precio) {
-    const numero = Number(precio);
 
-    if (String(precio).trim() === '' || !Number.isFinite(numero) || numero < 0) {
+export function validarPrecio(precio) {
+    if (String(precio).trim() === '' || !Number.isFinite(Number(precio)) || Number(precio) < 0) {
         return 'Escribe un precio igual o mayor que 0.';
     }
-
-    if (numero >= 10000000000) {
+    if (Number(precio) >= 10000000000) {
         return 'Usa como máximo 10 cifras antes de la coma.';
     }
-
-    if (!/^\d+(?:\.\d{1,2})?$/.test(String(numero))) {
+    // La API admite hasta dos decimales. Se valida el valor que se enviará en el JSON.
+    if (!/^\d+(?:\.\d{1,2})?$/.test(String(Number(precio)))) {
         return 'Usa como máximo dos decimales en el precio.';
     }
-
     return true;
 }
 
 export function stockValido(stock) {
     const numero = Number(stock);
-    return String(stock).trim() !== '' &&
-        Number.isInteger(numero) &&
-        numero >= 0 &&
-        numero <= 2147483647;
+    return String(stock).trim() !== '' && Number.isInteger(numero) && numero >= 0 && numero <= 2147483647;
 }
 
 export function claveValida(clave) {
