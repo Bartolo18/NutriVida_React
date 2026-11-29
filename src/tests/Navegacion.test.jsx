@@ -1,10 +1,13 @@
+import { prepararServidor } from './servidorPruebas'
 import { describe, it, expect } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
 import TarjetaProducto from '../components/TarjetaProducto'
-import { productos } from '../data/productos'
+import { productos } from './datos/catalogo'
+
+prepararServidor()
 
 describe('Navegación y componentes reutilizables', () => {
   it('CP-01: el menú abre las páginas públicas y sus contenidos', async () => {
@@ -17,8 +20,8 @@ describe('Navegación y componentes reutilizables', () => {
     await user.click(menu.getByRole('link', { name: 'Servicios' }))
     expect(screen.getByRole('heading', { name: 'Servicios nutricionales.' })).toBeInTheDocument()
     await user.click(menu.getByRole('link', { name: 'Productos' }))
-    expect(screen.getByRole('heading', { name: 'Primera consulta nutricional' })).toBeInTheDocument()
-    expect(screen.getAllByRole('article')).toHaveLength(18)
+    expect(await screen.findByRole('heading', { name: 'Primera consulta nutricional' })).toBeInTheDocument()
+    expect(await screen.findAllByRole('article')).toHaveLength(18)
     await user.click(menu.getByRole('link', { name: 'Blog' }))
     expect(screen.getByRole('heading', { name: 'Conoce más sobre NutriVida.' })).toBeInTheDocument()
     await user.click(menu.getByRole('link', { name: 'Contacto' }))
@@ -43,9 +46,10 @@ describe('Navegación y componentes reutilizables', () => {
     expect(screen.getByRole('link', { name: 'Ver detalles' })).toHaveAttribute('href', '/productos/cn001')
     expect(screen.queryByRole('link', { name: 'Solicitar hora' })).not.toBeInTheDocument()
   })
-  it('CP-20: una URL de producto abre su detalle con nombre, precio y solicitud de hora', () => {
+  it('CP-20: una URL de producto abre su detalle con nombre, precio y solicitud de hora', async () => {
     render(<MemoryRouter initialEntries={['/productos/cn001']}><App /></MemoryRouter>)
 
+    await screen.findByRole('heading', { name: 'Primera consulta nutricional' })
     const detalle = within(screen.getByRole('main'))
     expect(detalle.getByRole('heading', { name: 'Detalle de la atención' })).toBeInTheDocument()
     expect(detalle.getByRole('heading', { name: 'Primera consulta nutricional' })).toBeInTheDocument()
@@ -57,7 +61,7 @@ describe('Navegación y componentes reutilizables', () => {
     render(<MemoryRouter initialEntries={['/productos/no-existe']}><App /></MemoryRouter>)
 
     expect(await screen.findByRole('heading', { name: 'Un plan para cada etapa.' })).toBeInTheDocument()
-    expect(screen.getAllByRole('article')).toHaveLength(18)
+    expect(await screen.findAllByRole('article')).toHaveLength(18)
     expect(screen.queryByRole('heading', { name: 'Detalle de la atención' })).not.toBeInTheDocument()
   })
 })
