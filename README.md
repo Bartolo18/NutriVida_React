@@ -1,16 +1,18 @@
 # NutriVida en React
 
-Este proyecto lo hicimos Bárbara Tolorza y Christopher Villa para DSY1104. Tomamos la página NutriVida V2 y la pasamos a React, trabajando cada parte por separado.
+Este proyecto lo hicimos Bárbara Tolorza y Christopher Villa para DSY1104. Tomamos la página NutriVida V2, la pasamos a React y la conectamos con un backend desarrollado en Spring Boot. React le pide la información al backend, que consulta y guarda los datos en H2.
 
 Usamos como referencia el proyecto original, lo visto en clases y las aclaraciones del profesor. Para preparar la base también usamos ayuda de ChatGPT. Después fuimos agregando y revisando los cambios en GitHub por etapas.
 
 ## Qué tiene la página
 
-La página tiene Inicio, Nosotros, Servicios, Productos, Blog, Contacto y Solicitar hora. También tiene un acceso de prueba para ver las opciones de administrador, vendedor y cliente.
+La página tiene Inicio, Nosotros, Servicios, Productos, Blog, Contacto y Solicitar hora.
 
-En Productos aparecen 18 opciones entre consultas, planes, evaluaciones y talleres. Se puede entrar al detalle de cada una. Los formularios de Contacto y Solicitar hora revisan los datos y muestran mensajes cuando hay algún error.
+El catálogo parte con 18 atenciones entre consultas, planes, evaluaciones y talleres. Desde Productos se puede abrir el detalle de cada atención y consultar su precio. Cuando el administrador cambia un precio desde el panel, el nuevo valor queda guardado en H2 y se muestra al volver a consultar el catálogo.
 
-El acceso se encuentra en el pie de página. Estas son las cuentas para probarlo:
+En Solicitar hora, la persona elige una atención con cupos, indica su fecha y jornada preferidas y envía el formulario. La solicitud queda pendiente de revisión. El vendedor puede abrirla desde su panel para ver el detalle.
+
+El acceso por perfil se encuentra en el pie de página. Estas son las cuentas de prueba para la demostración local.
 
 | Perfil | Correo | Contraseña |
 | --- | --- | --- |
@@ -18,40 +20,62 @@ El acceso se encuentra en el pie de página. Estas son las cuentas para probarlo
 | Vendedor | vendedor@duoc.cl | nutrivida |
 | Cliente | cliente@gmail.com | nutrivida |
 
-Es importante aclarar que esta es una página de demostración. No se envían correos, no se reservan horas y los cambios de productos o usuarios no quedan guardados.
+## Cómo abrir el proyecto en Windows
 
-## Cómo abrir el proyecto
+Para usar la página completa se necesitan los dos proyectos, Node.js y un JDK. Nosotros usamos Java 21.
 
-Hay que tener Node.js instalado. Después se abre la carpeta del proyecto en VS Code y se ejecuta:
+### 1. Iniciar el backend
 
-```bash
+Abre la carpeta [NutriVida_Backend](https://github.com/Bartolo18/NutriVida_Backend) en VS Code. En la terminal de PowerShell, desde la carpeta que contiene `pom.xml`, ejecuta:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Cuando aparezca `Started NutriVidaApplication`, el backend estará disponible en `http://localhost:8080`. Deja esa terminal abierta.
+
+### 2. Iniciar React
+
+Abre una segunda terminal en la carpeta `NutriVida_React`, donde está `package.json`. La primera vez, instala las dependencias:
+
+```powershell
 npm ci
+```
+
+Después inicia la página:
+
+```powershell
 npm run dev
 ```
 
-La terminal mostrará la dirección para abrir la página en el navegador. Normalmente es `http://localhost:5173/`. Para cerrar el servidor, se presiona **Ctrl + C** en la terminal.
+Abre `http://localhost:5173/` en el navegador. Para comprobar que los dos proyectos están conectados, entra a **Productos** y abre el detalle de una atención. Para detener los servidores, presiona **Ctrl + C** en cada terminal.
 
 ## Cómo ejecutar las pruebas
 
-Para correr las pruebas:
+Desde la carpeta `NutriVida_React`, ejecuta:
 
-```bash
+```powershell
 npm run test:run
 ```
 
-Para ver la cobertura o comprobar que el proyecto compila:
+En la última ejecución pasaron **34 pruebas del frontend en 4 archivos**. Las pruebas cubren la navegación, el catálogo, los formularios, el acceso por perfil y la eliminación de productos.
 
-```bash
+Para ver la cobertura, ejecuta:
+
+```powershell
 npm run coverage
+```
+
+Para compilar el frontend, ejecuta:
+
+```powershell
 npm run build
 ```
 
-Probamos la navegación, los productos, los formularios y el acceso de cada perfil. En la última ejecución pasaron **22 pruebas en 3 archivos**. Los resultados están en la carpeta `documentacion`.
-
 ## Qué hizo cada uno
 
-Bárbara trabajó en el menú y las rutas, el catálogo, las páginas públicas, los estilos para computador y celular, y las pruebas de navegación.
+Bárbara trabajó en el menú y las rutas, las páginas públicas, los estilos para computador y celular y las pruebas de navegación. En la integración conectó el catálogo y las atenciones destacadas con el backend. También trabajó en el detalle por código y en el panel para crear atenciones, actualizar precios y eliminar productos.
 
-Christopher trabajó en los formularios y sus validaciones, el acceso de prueba, las opciones de administración y las pruebas de esas partes.
+Christopher trabajó en los formularios y sus validaciones, el acceso por perfil y las pruebas de esas funciones. En la integración conectó el inicio y el cierre de sesión, la renovación de la sesión, las solicitudes de atención y la gestión de cuentas de usuario.
 
-Fuimos subiendo el trabajo en ramas y usando pull requests para unirlo a `main`.
+Fuimos subiendo el trabajo en ramas y usamos pull requests para revisar los cambios y unirlos a `main`.
