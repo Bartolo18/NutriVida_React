@@ -1,7 +1,7 @@
 import { Row, Col } from 'react-bootstrap';
 import EncabezadoPagina from '../components/EncabezadoPagina';
 import TarjetaProducto from '../components/TarjetaProducto';
-import { productos } from '../data/productos';
+import useConsulta from '../hooks/useConsulta';
 
 const grupos = [
   { id: 'consultas', titulo: 'Consultas nutricionales' },
@@ -11,12 +11,15 @@ const grupos = [
 ];
 
 function Productos() {
+  const { datos: productos = [], error: errorCatalogo } = useConsulta('/productos');
+
   return (
     <main className="contenedor">
       <EncabezadoPagina etiqueta="CONSULTAS Y PLANES" titulo="Un plan para cada etapa.">
         <p>Conoce las opciones del catálogo y revisa qué incluye cada atención.</p>
       </EncabezadoPagina>
-      <p className="nota">Catálogo de demostración. Los precios y las duraciones son referenciales.</p>
+      <p className="nota">Los precios y las duraciones son referenciales.</p>
+      {errorCatalogo && <p role="alert">{errorCatalogo}</p>}
       <div className="enlaces-seccion">
         {grupos.map((grupo) => <a key={grupo.id} href={`#${grupo.id}`}>{grupo.titulo}</a>)}
       </div>

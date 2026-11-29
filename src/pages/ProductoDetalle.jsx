@@ -1,19 +1,30 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import EncabezadoPagina from '../components/EncabezadoPagina';
 import TarjetaProducto from '../components/TarjetaProducto';
-import { productos } from '../data/productos';
+import useConsulta from '../hooks/useConsulta';
 
-// useParams obtiene el código escrito en la URL, como en el ejemplo del profesor.
 function ProductoDetalle() {
   const { codigo } = useParams();
-  const producto = productos.find((item) => item.codigo.toLowerCase() === codigo.toLowerCase());
+  const { datos: producto, cargando, error, estado } = useConsulta(
+    '/productos/' + encodeURIComponent(codigo)
+  );
 
-  if (!producto) return <Navigate to="/productos" replace />;
+  if (estado === 404) {
+    return <Navigate to="/productos" replace />;
+  }
+
+  if (cargando || error) {
+    return (
+      <main className="contenedor">
+        <p role="status">{error || 'Cargando atención…'}</p>
+      </main>
+    );
+  }
 
   return (
     <main className="contenedor">
       <EncabezadoPagina etiqueta="CONSULTAS Y PLANES" titulo="Detalle de la atención">
-        <p>Catálogo de demostración. Los precios y las duraciones son referenciales.</p>
+        <p>Los precios y las duraciones son referenciales.</p>
         <p><Link to="/productos">Volver al catálogo</Link></p>
       </EncabezadoPagina>
       <section className="detalle-producto">

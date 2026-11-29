@@ -1,6 +1,9 @@
+import { prepararServidor } from './servidorPruebas'
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { nombreValido } from '../utils/validaciones'
+import api from '../services/api'
 import FormularioContacto from '../components/FormularioContacto'
 import FormularioHora from '../components/FormularioHora'
 import FormularioProducto from '../components/FormularioProducto'
@@ -10,10 +13,10 @@ const mensajeCorrecto =
   'Datos correctos. El mensaje no se ha enviado ni guardado.'
 
 const horaCorrecta =
-  'Datos correctos. La solicitud no se ha enviado ni guardado; no hay una hora reservada.'
+  'Solicitud N° 1 registrada. La hora está pendiente de confirmación.'
 
 const productoCorrecto =
-  'Datos correctos. El cambio fue revisado, pero no se ha guardado.'
+  'Cambios guardados.'
 
 const errorMensaje = 'Escribe un mensaje (máximo 500 caracteres).'
 
@@ -64,7 +67,7 @@ async function enviarContactoValido() {
 async function revisarSolicitudConFecha(fecha) {
   const { user, enviar } = prepararFormulario(
     <FormularioHora />,
-    'Revisar solicitud',
+    'Enviar solicitud',
   )
 
   await escribirCampos(user, [
@@ -74,7 +77,7 @@ async function revisarSolicitudConFecha(fecha) {
 
   await user.selectOptions(
     screen.getByLabelText('Atención que te interesa'),
-    'Primera consulta nutricional',
+    'CN001',
   )
 
   fireEvent.change(screen.getByLabelText('Fecha preferida'), {
@@ -92,7 +95,7 @@ async function revisarSolicitudConFecha(fecha) {
 async function revisarProducto(precio, stock) {
   const { user, enviar } = prepararFormulario(
     <FormularioProducto onVolver={() => {}} />,
-    'Revisar datos',
+    'Guardar',
   )
 
   await escribirCampos(user, [
@@ -111,11 +114,13 @@ async function revisarProducto(precio, stock) {
 
   await user.selectOptions(
     screen.getByLabelText('Categoría'),
-    'Consulta',
+    'consultas',
   )
 
   await enviar()
 }
+
+prepararServidor()
 
 describe('Formulario de contacto', () => {
   it('CP-03: impide revisar un mensaje con campos obligatorios vacíos', async () => {
@@ -185,7 +190,7 @@ describe('Formulario de solicitud de hora', () => {
     expect(screen.queryByText(horaCorrecta)).not.toBeInTheDocument()
   })
 
-  it('CP-08: revisa una solicitud válida e informa que no existe una reserva', async () => {
+  it('CP-08: registra una solicitud pendiente de confirmación', async () => {
     await revisarSolicitudConFecha('2099-01-01')
 
     expect(await screen.findByText(horaCorrecta)).toBeInTheDocument()
@@ -207,22 +212,23 @@ describe('Formularios de administración', () => {
     expect(screen.queryByText(productoCorrecto)).not.toBeInTheDocument()
   })
 
-  it('CP-14: acepta precio y stock cero y explica que el cambio no se guarda', async () => {
+  it('CP-14: acepta precio y stock cero y guarda el producto', async () => {
     await revisarProducto('0', '0')
 
     expect(await screen.findByText(productoCorrecto)).toBeInTheDocument()
   })
 
-  it('CP-15: revisa un usuario ficticio sin afirmar que creó una cuenta', async () => {
+  it('CP-15: permite crear una cuenta', async () => {
     const { user, enviar } = prepararFormulario(
       <FormularioUsuario onVolver={() => {}} />,
-      'Revisar datos',
+      'Guardar',
     )
 
     await escribirCampos(user, [
       ['Nombre', 'María'],
       ['Apellidos', 'Muñoz Soto'],
       ['Correo', 'maria@profesor.duoc.cl'],
+      ['Contraseña', 'MiCuenta123'],
     ])
 
     await user.selectOptions(screen.getByLabelText('Perfil'), 'Cliente')
@@ -230,8 +236,26 @@ describe('Formularios de administración', () => {
 
     expect(
       await screen.findByText(
-        'Datos correctos. No se ha creado ni modificado una cuenta; los accesos de prueba siguen iguales.',
+        'Cambios guardados.',
       ),
     ).toBeInTheDocument()
+  })
+})
+describe('Validaciones del catálogo y las solicitudes', () => {
+  it('muestra el límite de dos decimales antes de enviar el precio', async () => {
+    await revisarProducto('1000.123', '2')
+    expect(await screen.findByText('Usa como máximo dos decimales en el precio.')).toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('acepta nombres con letras y rechaza solo signos', () => {
+    expect(nombreValido('François Muñoz-López')).toBe(true)
+    expect(nombreValido('---')).toBe(false)
+  })
+
+  it('deshabilita las atenciones sin cupos', async () => {
+    api.get.mockResolvedValue({ data: [{ codigo: 'AGOTADA', nombre: 'Evaluación', stock: 0 }] })
+    render(<FormularioHora />)
+    expect(await screen.findByRole('option', { name: 'Evaluación (sin cupos)' })).toBeDisabled()
   })
 })

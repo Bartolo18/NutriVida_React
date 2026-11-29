@@ -10,7 +10,7 @@ function SolicitarHora() {
       </EncabezadoPagina>
       <section className="panel-formulario">
         <h2>Prepara tu solicitud</h2>
-        <p className="nota">Formulario de demostración: revisa los datos, pero no los envía ni guarda. No reserva una hora real.</p>
+        <p className="nota">Indica tu preferencia de atención. La clínica revisará tu solicitud antes de confirmar la hora.</p>
         <p className="ayuda-formulario">Todos los campos son obligatorios. Puedes revisar las opciones en nuestro <Link to="/productos">catálogo</Link>.</p>
         <FormularioHora />
       </section>
