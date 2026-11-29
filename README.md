@@ -50,6 +50,36 @@ npm run dev
 
 Abre `http://localhost:5173/` en el navegador. Para comprobar que los dos proyectos están conectados, entra a **Productos** y abre el detalle de una atención. Para detener los servidores, presiona **Ctrl + C** en cada terminal.
 
+## Cómo abrir Swagger y H2
+
+Para consultar el catálogo desde estas dos herramientas basta con que el backend esté en ejecución.
+
+### Ver la respuesta de la API en Swagger
+
+1. Abre [Swagger UI](http://localhost:8080/swagger-ui/index.html).
+2. Despliega `GET /api/v1/productos`, pulsa **Try it out** y luego **Execute**.
+3. En **Server response**, el código **200** indica que la consulta fue exitosa. En **Response body** verás la lista en JSON que React usa para mostrar el catálogo.
+
+### Ver los productos guardados en H2
+
+Abre la [consola H2](http://localhost:8080/h2-console) y completa los campos de conexión.
+
+| Campo | Valor local |
+| --- | --- |
+| JDBC URL | `jdbc:h2:file:./data/nutrivida` |
+| User Name | `sa` |
+| Password | `nutrivida` |
+
+Si configuraste la variable `BD_CLAVE` al iniciar el backend, usa esa contraseña. Pulsa **Connect**, pega la siguiente consulta en el cuadro SQL y pulsa **Run**.
+
+```sql
+SELECT codigo, nombre, precio
+FROM productos
+ORDER BY nombre
+```
+
+Cada fila muestra el código, el nombre y el precio de una atención del catálogo.
+
 ## Cómo ejecutar las pruebas
 
 Desde la carpeta `NutriVida_React`, ejecuta:
