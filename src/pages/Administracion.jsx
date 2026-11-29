@@ -34,9 +34,14 @@ function Administracion() {
   }, []);
 
   async function eliminarProducto(producto) {
+    const codigo = producto.codigo;
+    if (typeof codigo !== 'string' || !/^[A-Za-z0-9_-]{3,30}$/.test(codigo)) {
+      setAviso('No se pudo eliminar: código de producto inválido.');
+      return;
+    }
     if (!window.confirm('¿Eliminar ' + producto.nombre + '?')) return;
     try {
-      await api.delete('/productos/' + producto.codigo);
+      await api.delete('/productos/' + encodeURIComponent(codigo));
       setRevision((actual) => actual + 1);
       setAviso('Producto eliminado.');
     } catch (error) {
