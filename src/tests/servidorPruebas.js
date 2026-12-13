@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, vi } from 'vitest';
 import api, { acceso } from '../services/api';
 import { productos } from './datos/catalogo';
+import { leerSesion } from '../services/sesionStorage';
 
 export function prepararServidor() {
   const perfiles = ['Administrador', 'Vendedor', 'Cliente'];
@@ -16,15 +17,25 @@ export function prepararServidor() {
       jornada: 'Mañana', fecha: '2099-01-01', estado: 'Pendiente' };
     vi.spyOn(acceso, 'post').mockImplementation(async (ruta, datos) => {
       if (ruta === '/logout') return { status: 204 };
+      if (ruta === '/register') {
+        cuentas.push({ id: cuentas.length + 1, correo: datos.username, perfil: 'Cliente' });
+        return { data: { username: datos.username, rol: 'Cliente', accessToken: 'acceso', refreshToken: 'renovacion' } };
+      }
       const cuenta = cuentas.find((c) => c.correo === datos.username);
       if (!cuenta || datos.password !== 'nutrivida') throw { response: { status: 401 } };
       return { data: { username: cuenta.correo, rol: cuenta.perfil, accessToken: 'acceso', refreshToken: 'renovacion' } };
     });
     vi.spyOn(api, 'get').mockImplementation(async (ruta) => {
+      if (ruta === '/auth/me') {
+        const cuenta = cuentas.find((c) => c.correo === leerSesion()?.username);
+        if (!cuenta) throw { response: { status: 401 } };
+        return { data: cuenta };
+      }
       if (ruta === '/productos') return { data: [...catalogo] };
       if (ruta === '/usuarios') return { data: [...cuentas] };
       if (ruta === '/solicitudes') return { data: [solicitud] };
       if (ruta === '/solicitudes/1') return { data: solicitud };
+      if (ruta === '/solicitudes/mias') return { data: leerSesion()?.username === correos[2] ? [solicitud] : [] };
       const producto = catalogo.find((p) => ruta.toUpperCase() === '/PRODUCTOS/' + p.codigo);
       if (producto) return { data: producto };
       throw { response: { status: 404 } };
