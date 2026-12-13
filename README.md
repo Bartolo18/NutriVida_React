@@ -10,7 +10,7 @@ La página tiene Inicio, Nosotros, Servicios, Productos, Blog, Contacto y Solici
 
 El catálogo parte con 18 atenciones entre consultas, planes, evaluaciones y talleres. Desde Productos se puede abrir el detalle de cada atención y consultar su precio. Cuando el administrador cambia un precio desde el panel, el nuevo valor queda guardado en H2 y se muestra al volver a consultar el catálogo.
 
-En Solicitar hora, la persona elige una atención con cupos, indica su fecha y jornada preferidas y envía el formulario. La solicitud queda pendiente de revisión. El vendedor puede abrirla desde su panel para ver el detalle.
+En Solicitar hora, la persona elige una atención con cupos, indica su fecha y jornada preferidas y envía el formulario. La solicitud reserva un cupo y queda pendiente. En Mi cuenta, el cliente puede consultar sus propias solicitudes. El vendedor puede leer el detalle desde su panel. El administrador puede editar una solicitud pendiente, resolverla o eliminarla.
 
 El acceso por perfil se encuentra en el pie de página. Estas son las cuentas de prueba para la demostración local.
 
@@ -26,7 +26,7 @@ Para usar la página completa se necesitan los dos proyectos, Node.js y un JDK. 
 
 ### 1. Iniciar el backend
 
-Abre la carpeta [NutriVida_Backend](https://github.com/Bartolo18/NutriVida_Backend) en VS Code. En la terminal de PowerShell, desde la carpeta que contiene `pom.xml`, ejecuta:
+Abre en VS Code la carpeta extraída del ZIP del backend del examen. En la terminal de PowerShell, desde la carpeta que contiene `pom.xml`, ejecuta:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
@@ -88,7 +88,7 @@ Desde la carpeta `NutriVida_React`, ejecuta:
 npm run test:run
 ```
 
-En la última ejecución pasaron **34 pruebas del frontend en 4 archivos**. Las pruebas cubren la navegación, el catálogo, los formularios, el acceso por perfil y la eliminación de productos.
+En la última ejecución pasaron **40 pruebas del frontend**. Cubren la navegación, el catálogo, los formularios, el acceso por perfil, la verificación de sesión, el registro y las solicitudes del cliente.
 
 Para ver la cobertura, ejecuta:
 
