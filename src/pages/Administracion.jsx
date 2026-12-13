@@ -11,15 +11,16 @@ import { leerSesion, borrarSesion } from '../services/sesionStorage';
 import useConsulta from '../hooks/useConsulta';
 import { formatearPrecio } from '../utils/formatearPrecio';
 
-function Administracion() {
+function Administracion({ cuentaVerificada }) {
   const [usuario, setUsuario] = useState(leerSesion);
   const [revision, setRevision] = useState(0);
   const [aviso, setAviso] = useState('');
   const [panel, setPanel] = useState('productos');
   const [productoEditar, setProductoEditar] = useState(null);
   const [usuarioEditar, setUsuarioEditar] = useState(null);
-  const esAdministrador = usuario?.rol === 'Administrador';
-  const esPersonal = esAdministrador || usuario?.rol === 'Vendedor';
+  const cuentaActual = cuentaVerificada || usuario;
+  const esAdministrador = cuentaActual?.rol === 'Administrador';
+  const esPersonal = esAdministrador || cuentaActual?.rol === 'Vendedor';
 
   const catalogo = useConsulta(esPersonal && panel === 'productos' ? '/productos' : null, revision);
   const cuentas = useConsulta(esAdministrador && panel === 'usuarios' ? '/usuarios' : null, revision);
@@ -86,13 +87,24 @@ function Administracion() {
     setPanel('editarUsuario');
   }
 
+  async function desactivarUsuario(cuenta) {
+    if (!window.confirm('¿Desactivar a ' + cuenta.correo + '?')) return;
+    try {
+      await api.delete('/usuarios/' + cuenta.id);
+      setRevision((actual) => actual + 1);
+      setAviso('Cuenta desactivada.');
+    } catch (error) {
+      setAviso(mensajeError(error));
+    }
+  }
+
   return (
     <main className="contenedor">
       <EncabezadoPagina etiqueta="NUTRIVIDA" titulo="Acceso por perfil">
         <p>Ingresa con tu cuenta para ver las opciones de tu perfil.</p>
       </EncabezadoPagina>
       {(aviso || catalogo.error || cuentas.error) && <p role="status">{aviso || catalogo.error || cuentas.error}</p>}
-      {!usuario ? (
+      {!cuentaActual ? (
         <section className="panel-formulario">
           <h2>Ingresar</h2>
           <FormularioAcceso onIngresar={ingresar} />
@@ -106,7 +118,7 @@ function Administracion() {
         </section>
       ) : (
         <>
-          <p className="resultado">Perfil: {usuario.rol} · {usuario.username}</p>
+          <p className="resultado">Perfil: {cuentaActual.rol} · {cuentaActual.username}</p>
           <div className="menu-gestion">
             {esPersonal && <button className="boton" type="button" onClick={() => setPanel('productos')}>Productos</button>}
             {esAdministrador && <button className="boton" type="button" onClick={() => setPanel('usuarios')}>Usuarios</button>}
@@ -142,11 +154,16 @@ function Administracion() {
               <h2>Usuarios</h2>
               <Table bordered responsive>
                 <caption>Cuentas registradas</caption>
-                <thead><tr><th>Nombre</th><th>Correo</th><th>Perfil</th><th>Acción</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>Correo</th><th>Perfil</th><th>Estado</th><th>Acción</th></tr></thead>
                 <tbody>{(cuentas.datos || []).map((cuenta) => (
                   <tr key={cuenta.correo}>
                     <td>{cuenta.nombre} {cuenta.apellidos}</td><td>{cuenta.correo}</td><td>{cuenta.perfil}</td>
-                    <td><button className="boton boton-secundario" type="button" onClick={() => editarUsuario(cuenta)}>Editar {cuenta.nombre}</button></td>
+                    <td>{cuenta.activo === false ? 'Inactiva' : 'Activa'}</td>
+                    <td>
+                      <button className="boton boton-secundario" type="button" onClick={() => editarUsuario(cuenta)}>Editar {cuenta.nombre}</button>{' '}
+                      {cuenta.activo !== false && cuenta.correo !== cuentaActual.username &&
+                        <button className="boton boton-secundario" type="button" onClick={() => desactivarUsuario(cuenta)}>Desactivar {cuenta.nombre}</button>}
+                    </td>
                   </tr>
                 ))}</tbody>
               </Table>
@@ -156,9 +173,9 @@ function Administracion() {
 
           {esAdministrador && panel === 'editarProducto' && <FormularioProducto key={productoEditar?.codigo || 'nuevo'} producto={productoEditar} onVolver={() => setPanel('productos')} />}
           {esAdministrador && panel === 'editarUsuario' && <FormularioUsuario key={usuarioEditar?.correo || 'nuevo'} usuario={usuarioEditar} onVolver={() => setPanel('usuarios')} />}
-          {esPersonal && panel === 'solicitudes' && <PanelSolicitudes />}
+          {esPersonal && panel === 'solicitudes' && <PanelSolicitudes gestion={esAdministrador} />}
 
-          {usuario.rol === 'Cliente' && (
+          {cuentaActual.rol === 'Cliente' && (
             <section className="destacado">
               <h2>Bienvenido a NutriVida</h2>
               <p>Puedes revisar nuestras consultas y planes o enviar una solicitud de hora.</p>
