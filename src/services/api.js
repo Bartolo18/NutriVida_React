@@ -30,7 +30,7 @@ function renovar(sesion) {
 api.interceptors.response.use((respuesta) => respuesta, async (error) => {
   const original = error.config;
   const sesion = leerSesion();
-  if (error.response?.status !== 401 || !sesion || original.reintentada) throw error;
+  if (error.response?.status !== 401 || !sesion || !original || original.reintentada) throw error;
   original.reintentada = true;
   if (original.headers.Authorization === 'Bearer ' + sesion.accessToken) await renovar(sesion);
   if (leerSesion()?.username !== sesion.username) throw error;
@@ -39,7 +39,14 @@ api.interceptors.response.use((respuesta) => respuesta, async (error) => {
 
 export function mensajeError(error) {
   if (!error.response) return 'No se pudo conectar con el servidor. Vuelve a intentar.';
+  if (error.response.status === 403) return 'Tu perfil no tiene permiso para esta operación.';
   return error.response.data?.detail || 'No se pudo completar la operación. Revisa los datos.';
+}
+
+export async function cerrarSesion() {
+  const actual = leerSesion();
+  borrarSesion();
+  if (actual) await acceso.post('/logout', { refreshToken: actual.refreshToken });
 }
 
 export default api;
